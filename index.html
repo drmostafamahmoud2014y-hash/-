@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+<title>قانون الموبايل — سهل العزف</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;width:100%;height:100%;overflow:hidden;
+    background:radial-gradient(circle at 50% 12%,#2c1d11,#090604 80%);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    color:#fef3c7;display:flex;flex-direction:column;gap:8px;padding:8px;
+    user-select:none;touch-action:pan-x;
+  }
+  #deck{
+    background:rgba(26,16,9,0.94);border:1px solid rgba(251,191,36,0.38);
+    border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;
+    box-shadow:0 10px 26px rgba(0,0,0,0.65);
+  }
+  .topRow{display:flex;align-items:center;gap:6px;}
+  .arrow{
+    cursor:pointer;width:44px;height:44px;border-radius:12px;flex-shrink:0;
+    border:1px solid rgba(253,230,138,0.35);background:#3d2514;color:#fde68a;
+    font-size:18px;font-weight:900;
+  }
+  .arrow:active{transform:scale(0.93);}
+  #titleBox{flex:1;text-align:center;min-width:0;}
+  #pieceTitle{font-size:14px;font-weight:900;color:#fef08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #pieceMeta{font-size:11px;color:#d6b98c;}
+  .ctrlRow{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+  .btn{
+    cursor:pointer;border:1px solid rgba(253,230,138,0.25);
+    background:#2a190e;color:#fef3c7;font-weight:800;font-size:12px;
+    padding:8px 12px;border-radius:10px;white-space:nowrap;
+  }
+  .btn.play{background:linear-gradient(180deg,#f59e0b,#b45309);color:#1c1917;border:0;flex:1;}
+  .btn.stop{background:linear-gradient(180deg,#e11d48,#881337);color:#fff;border:0;}
+  .btn.active{outline:2px solid #fde047;background:#4a2d16;}
+  #progWrap{width:100%;height:6px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;}
+  #progFill{height:100%;width:0%;background:linear-gradient(90deg,#fbbf24,#f97316,#fef08a);transition:width .25s linear;}
+
+  /* صندوق القانون المريح للموبايل */
+  #kanunWrap{
+    flex:1;min-height:0;display:flex;
+    background:linear-gradient(135deg,#5c3317 0%,#3a1e0c 55%,#221005 100%);
+    border:2px solid #d97706;border-radius:18px;overflow:hidden;
+    box-shadow:inset 0 0 36px rgba(0,0,0,0.5);
+  }
+  #mandalCol{
+    width:54px;flex-shrink:0;
+    background:linear-gradient(180deg,#eab308,#854d0e);
+    display:flex;flex-direction:column;gap:2px;padding:4px;overflow-y:auto;
+  }
+  .mandal{
+    cursor:pointer;border:0;border-radius:5px;padding:4px 2px;
+    font-size:9px;font-weight:900;background:#fef08a;color:#1c1917;
+  }
+  .mandal.flat{background:#93c5fd;}
+  .mandal.sharp{background:#fda4af;}
+
+  #stringsScroll{
+    flex:1;overflow-x:auto;overflow-y:hidden;
+    display:flex;align-items:stretch;gap:6px;padding:8px 10px;
+    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+    touch-action:none;
+  }
+  .stringLane{
+    width:56px;min-width:56px;flex-shrink:0;
+    position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    border-radius:12px;background:rgba(255,235,190,0.04);
+    border:1px solid rgba(253,230,138,0.12);cursor:pointer;
+  }
+  .stringLane.inScale{
+    background:rgba(251,191,36,0.13);
+    border-color:rgba(253,224,71,0.45);
+  }
+  .wire{
+    width:3px;height:100%;
+    background:linear-gradient(180deg,#fef3c7,#d97706 65%,#78350f);
+    transition:transform .07s;
+  }
+  .stringLane.inScale .wire{background:linear-gradient(180deg,#fff,#fde047 65%,#b45309);}
+  .stringLane.plucked{
+    background:rgba(250,204,21,0.28);
+    box-shadow:inset 0 0 18px rgba(250,204,21,0.55);
+  }
+  .stringLane.plucked .wire{width:5px;background:#fff;box-shadow:0 0 16px #fef08a;}
+  .stringLane.guide{
+    outline:3px solid #38bdf8;
+    background:rgba(56,189,248,0.25);
+  }
+  .tag{
+    position:absolute;bottom:6px;font-size:11px;font-weight:900;
+    background:rgba(15,10,5,0.88);color:#fde68a;padding:2px 6px;border-radius:6px;
+    pointer-events:none;
+  }
+  #hint{
+    text-align:center;font-size:11px;color:#d6b98c;padding:2px 4px;
+  }
+</style>
+</head>
+<body>
+
+<div id="deck">
+  <div class="topRow">
+    <button class="arrow" onclick="shiftPiece(1)" title="التالي">▶</button>
+    <div id="titleBox">
+      <div id="pieceTitle">فور إليز (Für Elise) — بيتهوفن</div>
+      <div id="pieceMeta">1 / 10 • عالمي • 01:00</div>
+    </div>
+    <button class="arrow" onclick="shiftPiece(-1)" title="السابق">◀</button>
+  </div>
+  <div class="ctrlRow">
+    <button class="btn play" id="playBtn" onclick="startPiece()">▶ عزف (دقيقة)</button>
+    <button class="btn stop" onclick="stopPiece()">■ إيقاف</button>
+    <button class="btn active" id="guideBtn" onclick="toggleGuide()">إرشاد: ON</button>
+  </div>
+  <div id="progWrap"><div id="progFill"></div></div>
+</div>
+
+<div id="kanunWrap">
+  <div id="mandalCol" title="عربات القانون: عادي / خافض / رافع"></div>
+  <div id="stringsScroll"></div>
+</div>
+<div id="hint">اسحب يمين/شمال للتنقل بين الأوتار، أو اسحب صباعك على الأوتار للعزف السريع • الذهبي = نغمات المقام</div>
+
+<script>
+const STRINGS = [];
+const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+for (let oct = 3; oct <= 4; oct++) {
+  NAMES.forEach((n, i) => {
+    const midi = (oct + 1) * 12 + i;
+    STRINGS.push({ id: `${n}${oct}`, baseFreq: 440 * Math.pow(2, (midi - 69) / 12), offset: 0 });
+  });
+}
+
+let audioCtx = null, masterBus = null;
+const bufCache = new Map();
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterBus = audioCtx.createGain();
+    masterBus.gain.value = 0.88;
+    masterBus.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function getKanunBuffer(freq) {
+  const key = Math.round(freq * 10);
+  if (bufCache.has(key)) return bufCache.get(key);
+  const sr = audioCtx.sampleRate;
+  const period = Math.max(2, Math.round(sr / freq));
+  const totalSamples = Math.floor(sr * 1.15);
+  const buf = audioCtx.createBuffer(1, totalSamples, sr);
+  const data = buf.getChannelData(0);
+  const ring = new Float32Array(period);
+  for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
+  let ptr = 0;
+  for (let i = 0; i < totalSamples; i++) {
+    const next = (ptr + 1) % period;
+    const s = 0.5 * (ring[ptr] + ring[next]) * 0.994;
+    ring[ptr] = s;
+    data[i] = s;
+    ptr = next;
+  }
+  if (bufCache.size > 140) bufCache.clear();
+  bufCache.set(key, buf);
+  return buf;
+}
+
+function pluck(freq) {
+  ensureAudio();
+  const src = audioCtx.createBufferSource();
+  src.buffer = getKanunBuffer(freq);
+  const body = audioCtx.createBiquadFilter();
+  body.type = 'peaking'; body.frequency.value = 540; body.gain.value = 4;
+  const g = audioCtx.createGain();
+  const t = audioCtx.currentTime;
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.linearRampToValueAtTime(0.55, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 1.12);
+  src.connect(body); body.connect(g); g.connect(masterBus);
+  src.start(t);
+}
+
+const mandalCol = document.getElementById('mandalCol');
+const scrollBox = document.getElementById('stringsScroll');
+const laneEls = [];
+
+STRINGS.forEach((s, idx) => {
+  const m = document.createElement('button');
+  m.className = 'mandal';
+  m.textContent = s.id;
+  m.onclick = () => {
+    const states = [0, -0.5, 0.5];
+    const next = states[(states.indexOf(s.offset) + 1) % states.length];
+    s.offset = next;
+    m.classList.toggle('flat', next < 0);
+    m.classList.toggle('sharp', next > 0);
+  };
+  mandalCol.appendChild(m);
+
+  const lane = document.createElement('div');
+  lane.className = 'stringLane';
+  lane.dataset.idx = idx;
+  const wire = document.createElement('div'); wire.className = 'wire';
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = s.id;
+  lane.appendChild(wire); lane.appendChild(tag);
+  scrollBox.appendChild(lane);
+  laneEls.push(lane);
+});
+
+let lastSwipedIdx = -1;
+function hitLane(idx, showGuide = false) {
+  const s = STRINGS[idx];
+  if (!s) return;
+  pluck(s.baseFreq * Math.pow(2, s.offset / 12));
+  const el = laneEls[idx];
+  el.classList.remove('plucked');
+  void el.offsetWidth;
+  el.classList.add('plucked');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('plucked'), 200);
+  if (showGuide && guideOn) {
+    laneEls.forEach(x => x.classList.remove('guide'));
+    el.classList.add('guide');
+    el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+}
+
+scrollBox.addEventListener('pointerdown', (e) => {
+  const lane = e.target.closest('.stringLane');
+  if (!lane) return;
+  stopPiece();
+  const idx = Number(lane.dataset.idx);
+  lastSwipedIdx = idx;
+  hitLane(idx, false);
+});
+scrollBox.addEventListener('pointermove', (e) => {
+  if (e.buttons === 0 && e.pointerType === 'mouse') return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const lane = el && el.closest('.stringLane');
+  if (!lane) return;
+  const idx = Number(lane.dataset.idx);
+  if (idx !== lastSwipedIdx) {
+    lastSwipedIdx = idx;
+    stopPiece();
+    hitLane(idx, false);
+  }
+});
+scrollBox.addEventListener('pointerup', () => { lastSwipedIdx = -1; });
+scrollBox.addEventListener('pointercancel', () => { lastSwipedIdx = -1; });
+
+const PIECES = [
+  { name: 'فور إليز (Für Elise) — بيتهوفن', kind: 'عالمي', maqs: [0,0,0,0,0,0,0,0,0,0,0,0],
+    motif: [[16,0.22],[15,0.22],[16,0.22],[15,0.22],[16,0.22],[11,0.22],[14,0.22],[12,0.22],[9,0.55],[0,0.22],[4,0.22],[9,0.22],[11,0.55],[4,0.22],[8,0.22],[11,0.22],[12,0.55]] },
+  { name: 'نشيد الفرح (Ode to Joy) — بيتهوفن', kind: 'عالمي', maqs: [0,0,0,0,0,0,0,0,0,0,0,0],
+    motif: [[4,0.32],[4,0.32],[5,0.32],[7,0.32],[7,0.32],[5,0.32],[4,0.32],[2,0.32],[0,0.32],[0,0.32],[2,0.32],[4,0.32],[4,0.52],[2,0.24],[2,0.65]] },
+  { name: 'سيمفونية الخامسة (5th) — بيتهوفن', kind: 'عالمي', maqs: [0,0,0,0,0,0,0,0,0,0,0,0],
+    motif: [[7,0.18],[7,0.18],[7,0.18],[3,0.85],[5,0.18],[5,0.18],[5,0.18],[2,0.95],[7,0.18],[10,0.18],[10,0.18],[10,0.18],[9,0.22],[7,0.22],[7,0.75]] },
+  { name: 'Canon in D — باخيلبل', kind: 'عالمي', maqs: [0,0,0,0,0,0,0,0,0,0,0,0],
+    motif: [[14,0.45],[11,0.45],[9,0.45],[6,0.45],[5,0.45],[2,0.45],[5,0.45],[9,0.45],[14,0.35],[16,0.35],[17,0.35],[16,0.35],[14,0.35],[12,0.35],[14,0.35],[11,0.55]] },
+  { name: 'Nocturne Op.9 No.2 — شوبان', kind: 'عالمي', maqs: [0,0,0,0,0,0,0,0,0,0,0,0],
+    motif: [[15,0.45],[20,0.32],[19,0.26],[20,0.32],[17,0.36],[15,0.48],[12,0.36],[14,0.62],[15,0.40],[19,0.30],[17,0.28],[15,0.36],[14,0.36],[12,0.72]] },
+  { name: 'تقسيمة بياتي (على الدوكاه D)', kind: 'تقسيمة شرقية', maqs: [0,0,0,0,-0.5,0,0,0,0,0,0,0],
+    motif: [[2,0.45],[3,0.32],[5,0.42],[7,0.55],[9,0.68],[7,0.32],[5,0.35],[3,0.42],[2,0.75],[9,0.38],[10,0.34],[12,0.48],[14,0.72],[12,0.36],[9,0.40],[7,0.45],[3,0.55],[2,0.9]] },
+  { name: 'تقسيمة راست (على الرست C)', kind: 'تقسيمة شرقية', maqs: [0,0,0,0,-0.5,0,0,0,0,0,0,-0.5],
+    motif: [[0,0.48],[2,0.34],[4,0.44],[5,0.42],[7,0.68],[9,0.38],[7,0.34],[5,0.38],[4,0.52],[2,0.42],[0,0.8],[7,0.38],[9,0.36],[11,0.46],[12,0.74],[11,0.34],[9,0.36],[7,0.42],[4,0.48],[0,0.9]] },
+  { name: 'تقسيمة حجاز (على الدوكاه D)', kind: 'تقسيمة شرقية', maqs: [0,0,0,0.5,0,0,0,0,0,0,0.5,0],
+    motif: [[2,0.52],[3,0.36],[6,0.56],[7,0.46],[9,0.68],[7,0.36],[6,0.44],[3,0.45],[2,0.82],[9,0.42],[10,0.36],[14,0.66],[12,0.38],[9,0.42],[6,0.48],[2,0.92]] },
+  { name: 'تقسيمة صبا (على الدوكاه D)', kind: 'تقسيمة شرقية', maqs: [0,0,0,0,-0.5,0,0,0,0,0,0,0],
+    motif: [[2,0.46],[3,0.36],[5,0.48],[6,0.56],[8,0.64],[6,0.36],[5,0.42],[3,0.48],[2,0.84],[8,0.42],[10,0.38],[12,0.58],[10,0.36],[8,0.44],[6,0.46],[3,0.52],[2,0.94]] },
+  { name: 'تقسيمة نهاوند (على الدوكاه D)', kind: 'تقسيمة شرقية', maqs: [0,0,0,0,0,0,0,0,0,0,0,0],
+    motif: [[2,0.46],[4,0.34],[5,0.44],[7,0.54],[9,0.66],[10,0.38],[9,0.34],[7,0.42],[5,0.46],[4,0.42],[2,0.84],[9,0.42],[12,0.46],[14,0.72],[12,0.36],[9,0.42],[7,0.48],[4,0.52],[2,0.92]] }
+];
+
+let pieceIdx = 0, guideOn = true, playing = false, timers = [], progTimer = null;
+
+function applyPiece(piece) {
+  const mandals = mandalCol.querySelectorAll('.mandal');
+  const scaleSet = new Set(piece.motif.map(([i]) => i % 12));
+  STRINGS.forEach((s, i) => {
+    const off = piece.maqs[i % 12] || 0;
+    s.offset = off;
+    mandals[i].classList.toggle('flat', off < 0);
+    mandals[i].classList.toggle('sharp', off > 0);
+    laneEls[i].classList.toggle('inScale', scaleSet.has(i % 12));
+  });
+  document.getElementById('pieceTitle').textContent = piece.name;
+  document.getElementById('pieceMeta').textContent = `${pieceIdx + 1} / ${PIECES.length} • ${piece.kind} • 01:00`;
+}
+
+window.shiftPiece = (d) => {
+  stopPiece();
+  pieceIdx = (pieceIdx + d + PIECES.length) % PIECES.length;
+  applyPiece(PIECES[pieceIdx]);
+};
+
+window.toggleGuide = () => {
+  guideOn = !guideOn;
+  const b = document.getElementById('guideBtn');
+  b.textContent = `إرشاد: ${guideOn ? 'ON' : 'OFF'}`;
+  b.classList.toggle('active', guideOn);
+};
+
+window.stopPiece = () => {
+  playing = false;
+  timers.forEach(clearTimeout); timers = [];
+  clearInterval(progTimer); progTimer = null;
+  laneEls.forEach(x => x.classList.remove('guide'));
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('playBtn').textContent = '▶ عزف (دقيقة)';
+};
+
+window.startPiece = () => {
+  stopPiece();
+  ensureAudio();
+  playing = true;
+  const p = PIECES[pieceIdx];
+  applyPiece(p);
+  document.getElementById('playBtn').textContent = '♫ يعزف...';
+
+  const totalMs = 60000;
+  const startAt = performance.now();
+  progTimer = setInterval(() => {
+    const elapsed = performance.now() - startAt;
+    document.getElementById('progFill').style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+    if (elapsed >= totalMs) stopPiece();
+  }, 200);
+
+  let cursor = 0, bar = 0;
+  while (cursor < totalMs) {
+    const octUp = (bar % 4 === 2);
+    const scale = (p.kind === 'تقسيمة شرقية' && bar % 3 === 1) ? 1.14 : 0.96;
+    for (const [idx, sec] of p.motif) {
+      if (cursor >= totalMs) break;
+      const dur = Math.max(150, sec * 1000 * scale);
+      const target = Math.min(STRINGS.length - 1, idx + (octUp && idx < 12 ? 12 : 0));
+      const at = cursor;
+      timers.push(setTimeout(() => { if (playing) hitLane(target, true); }, at));
+      cursor += dur;
+    }
+    bar++;
+  }
+  timers.push(setTimeout(() => stopPiece(), totalMs + 150));
+};
+
+applyPiece(PIECES[0]);
+</script>
+</body>
+</html>
